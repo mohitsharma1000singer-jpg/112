@@ -1,0 +1,49 @@
+name: Mohit_Unique_Production_2026
+on: [push, workflow_dispatch]
+
+jobs:
+  android_build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch Codebase
+        uses: actions/checkout@v4
+
+      - name: Configure JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Construct Project Assets
+        run: |
+          mkdir -p app/src/main/java/com/mohit/calculator
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+
+          # Universal Manifest for Android 13+
+          echo '<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mohit.calculator"><application android:label="MohitCalcPro" android:theme="@style/Theme.AppCompat.Light.NoActionBar"><activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>' > app/src/main/AndroidManifest.xml
+
+          # Accessible Screen Reader Layout
+          echo '<?xml version="1.0" encoding="utf-8"?><LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp"><TextView android:id="@+id/statusText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="App Ready for Mohit" android:contentDescription="The Calculator application has started successfully" /></LinearLayout>' > app/src/main/res/layout/activity_main.xml
+
+          # Main Logic File
+          echo 'package com.mohit.calculator; import android.os.Bundle; import androidx.appcompat.app.AppCompatActivity; public class MainActivity extends AppCompatActivity { @Override protected void onCreate(Bundle savedInstanceState) { super.onCreate(savedInstanceState); setContentView(R.layout.activity_main); } }' > app/src/main/java/com/mohit/calculator/MainActivity.java
+
+          # Core Build Configuration
+          echo "include ':app'" > settings.gradle
+          echo "plugins { id 'com.android.application' version '8.2.0' apply false }" > build.gradle
+          echo "plugins { id 'com.android.application' }; android { namespace 'com.mohit.calculator'; compileSdk 34; defaultConfig { applicationId 'com.mohit.calculator'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' } }" > app/build.gradle
+          
+          gradle wrapper
+
+      - name: Enable Permissions
+        run: chmod +x gradlew
+
+      - name: Run Production Build
+        run: ./gradlew assembleDebug
+
+      - name: Distribute Final Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mohit-Pro-Installer
+          path: app/build/outputs/apk/debug/app-debug.apk
